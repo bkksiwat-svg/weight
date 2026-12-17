@@ -5,13 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#4a0072">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="น้ำหนักไม้อัด">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<title>คำนวณน้ำหนักไม้อัด</title>
+<title>คำนวณน้ำหนัก (มือถือ)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -627,6 +621,9 @@ function calc(id,src=''){
   const p=PRODUCTS[pi], spp=getSpp(id);
   const shEl=document.getElementById('sh'+id), paEl=document.getElementById('pa'+id);
   let sh=parseFloat(shEl.value)||0, pa=parseFloat(paEl.value)||0;
+  // ติดลบไม่มีความหมาย — ล้างช่องทิ้ง
+  if(sh<0){ sh=0; shEl.value=''; }
+  if(pa<0){ pa=0; paEl.value=''; }
   const row=document.getElementById('r'+id);
   if(src) row.dataset.src=src;
 
@@ -647,7 +644,11 @@ function calc(id,src=''){
 
   const hn=document.getElementById('hn'+id);
   const rem=(sh>0&&spp>0)?Math.round((sh-Math.floor(sh/spp)*spp)*100)/100:0;
-  hn.innerHTML=rem>0?`📦 <b>${fmt(Math.floor(sh/spp))}</b> พาเลทเต็ม + <b>${fmt(rem)}</b> แผ่น`:'';
+  const fullPa=(sh>0&&spp>0)?Math.floor(sh/spp):0;
+  hn.innerHTML = rem<=0 ? ''
+    : fullPa>0
+      ? `📦 <b>${fmt(fullPa)}</b> พาเลทเต็ม + <b>${fmt(rem)}</b> แผ่น`
+      : `📦 <b>ยังไม่ครบ 1 พาเลท</b> — ${fmt(rem)} แผ่น`;
   grand();
 }
 
@@ -839,6 +840,12 @@ function saveProduct(){
   const p={cat,name,
     h:parseFloat(f_h.value)||0, v:parseFloat(f_v.value)||0,
     l:parseFloat(f_l.value)||0, w:parseFloat(f_w.value)||0, kg};
+
+  // ชื่อซ้ำกับรายการอื่น จะทำให้แถวคำนวณหยิบน้ำหนักของรายการแรกมาใช้
+  if(PRODUCTS.some((q,qi)=>qi!==EDIT && full(q)===full(p))){
+    alert(`มีสินค้าชื่อนี้อยู่แล้ว:\n${full(p)}\n\nชื่อซ้ำกันจะทำให้เลือกสินค้าผิดตัว กรุณาใช้ชื่ออื่น`);
+    return;
+  }
 
   if(EDIT>=0){
     const old=full(PRODUCTS[EDIT]);
