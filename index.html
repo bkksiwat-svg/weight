@@ -203,11 +203,57 @@ body{
 .rep-i{padding:6px 11px;font-size:12px}
 .rep-i div{display:flex;justify-content:space-between;gap:8px;padding:2px 0;color:#52525f}
 .rep-i .w{color:var(--red);font-weight:700;white-space:nowrap}
-.rep-a{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:7px 11px 9px}
+.rep-a{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:7px 11px 9px}
 .rep-a button{padding:8px;border-radius:7px;font-size:12.5px;font-weight:700;border:none;cursor:pointer;min-height:36px;font-family:inherit}
 .rep-a .ld{background:#ede7f6;color:var(--purple)}
 .rep-a .dl{background:#ffebee;color:var(--red)}
+.rep-a .pr-btn{background:#e8f0fe;color:#1a237e}
 
+
+/* ── เอกสารสำหรับพิมพ์ / บันทึก PDF ── */
+#printDoc{display:none}
+@media print{
+  @page{ size:A4; margin:14mm 12mm; }
+  .top,.nav,.page,.sum,.sheet,.mask,.toast{ display:none !important; }
+  body{ background:#fff; color:#000; font-size:13px; padding:0; margin:0; }
+  #printDoc{ display:block; }
+
+  .pd-head{ border-bottom:2.5px solid #000; padding-bottom:10px; margin-bottom:14px; }
+  .pd-title{ font-size:21px; font-weight:800; letter-spacing:.5px; margin-bottom:3px; }
+  .pd-sub{ font-size:11.5px; color:#555; }
+
+  .pd-meta{ display:flex; justify-content:space-between; align-items:flex-end; gap:20px; margin-bottom:12px; font-size:13.5px; }
+  .pd-meta .lbl{ color:#666; font-size:11px; display:block; margin-bottom:2px; }
+  .pd-meta .val{ font-weight:700; font-size:15px; }
+
+  .pd-table{ width:100%; border-collapse:collapse; }
+  .pd-table th{
+    background:#eceaf3 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact;
+    border:1px solid #999; padding:8px 9px; font-size:12px; font-weight:700; text-align:center; color:#000;
+  }
+  .pd-table td{ border:1px solid #bbb; padding:8px 9px; font-size:13px; vertical-align:middle; }
+  .pd-table tbody tr{ break-inside:avoid; }
+  .pd-table tbody tr:nth-child(odd) td{ background:#fafafa !important; }
+  .pd-table tbody tr:nth-child(even) td{ background:#fff !important; }
+  .pd-table .c-no{ width:32px; text-align:center; color:#666; font-size:12px; }
+  .pd-table .c-name{ text-align:left; font-weight:600; }
+  .pd-table .c-num{ text-align:right; white-space:nowrap; }
+  .pd-table .c-w{ text-align:right; font-weight:800; white-space:nowrap; }
+  .pd-table .sub{ display:block; font-size:11px; color:#555; font-weight:500; margin-top:2px; }
+  .pd-table .c-num .sub{ font-size:10px; color:#777; }
+
+  .pd-table tfoot td{
+    border:1px solid #999; padding:10px 9px; background:#f2f0f7 !important;
+    -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  }
+  .pd-table tfoot .lbl{ text-align:right; font-weight:700; font-size:13.5px; }
+  .pd-table tfoot .amt{ text-align:right; font-weight:900; font-size:17px; white-space:nowrap; }
+  .pd-table tfoot .ton{ text-align:right; font-size:11.5px; color:#444; font-weight:600; }
+
+  .pd-foot{ margin-top:48px; display:flex; justify-content:flex-end; gap:70px; font-size:12px; color:#444; break-inside:avoid; }
+  .pd-sign{ text-align:center; min-width:190px; }
+  .pd-sign .line{ border-bottom:1px dotted #666; height:40px; margin-bottom:6px; }
+}
 /* ── Sheet แก้ไขสินค้า ── */
 .mask{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:90;opacity:0;pointer-events:none;transition:opacity .2s}
 .mask.on{opacity:1;pointer-events:auto}
@@ -290,6 +336,7 @@ body{
   <div class="sa">
     <button class="sb" onclick="copyResult()" title="คัดลอกส่งไลน์"><span>📋</span>ส่งไลน์</button>
     <button class="sb" id="bSave" onclick="saveReport()" title="บันทึกรายงาน"><span>💾</span>บันทึก</button>
+    <button class="sb" id="bPrint" onclick="printCalc()" title="พิมพ์ / บันทึก PDF"><span>🖨️</span>พิมพ์</button>
   </div>
   <div class="sr">
     <div class="kg"><span id="stotal">0</span><small>kg.</small></div>
@@ -304,6 +351,9 @@ body{
 </div>
 
 <!-- Sheet แก้ไขสินค้า -->
+<!-- เอกสารสำหรับพิมพ์ (สร้างตอนกดพิมพ์ ซ่อนบนหน้าจอ) -->
+<div id="printDoc"></div>
+
 <div class="mask" id="mask" onclick="closeSheet()"></div>
 <div class="sheet" id="sheet">
   <h3><span id="shTitle">แก้ไขสินค้า</span><button class="cl" onclick="closeSheet()">✕</button></h3>
@@ -688,6 +738,93 @@ function collect(){
   return out;
 }
 
+
+/* ── พิมพ์ / บันทึก PDF ── */
+function thaiDate(d){
+  d=d||new Date();
+  const m=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
+  return d.getDate()+" "+m[d.getMonth()]+" "+(d.getFullYear()+543)+"  "+
+         String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")+" น.";
+}
+function pdHead(title,sub){
+  return '<div class="pd-head"><div class="pd-title">'+title+'</div><div class="pd-sub">'+sub+'</div></div>';
+}
+function pdSign(){
+  return '<div class="pd-foot">'+
+    '<div class="pd-sign"><div class="line"></div>ผู้จัดทำ 制表人</div>'+
+    '<div class="pd-sign"><div class="line"></div>ผู้ตรวจสอบ 审核人</div></div>';
+}
+// แปลงรายการหนึ่งแถวเป็นช่องของตารางเอกสาร
+function pdRow(r){
+  let paText="—", sppText="—";
+  if(r.spp>0){
+    const fp=Math.floor(r.sh/r.spp), rem=Math.round((r.sh-fp*r.spp)*100)/100;
+    paText = rem>0 ? fmt(fp)+' <span class="sub">+ '+fmt(rem)+' แผ่น</span>' : fmt(fp);
+    sppText = fmt(r.spp)+'<span class="sub">'+(r.orient==="v"?"แนวตั้ง 竖":"แนวนอน 横")+'</span>';
+  }
+  return {name:r.cat+'<span class="sub">'+r.name+'</span>', sh:r.sh, paText, sppText, w:r.w};
+}
+function pdTable(rows,grand){
+  const body=rows.map((r,i)=>'<tr>'+
+    '<td class="c-no">'+(i+1)+'</td>'+
+    '<td class="c-name">'+r.name+'</td>'+
+    '<td class="c-num">'+fmt(r.sh)+'</td>'+
+    '<td class="c-num">'+r.paText+'</td>'+
+    '<td class="c-num">'+r.sppText+'</td>'+
+    '<td class="c-w">'+fmt(r.w)+'</td></tr>').join("");
+  const ton = grand>=1000
+    ? '<tr><td colspan="5" class="lbl" style="font-weight:600;font-size:12px;">คิดเป็นตัน 吨</td><td class="ton">'+(grand/1000).toFixed(2)+' ตัน</td></tr>' : "";
+  return '<table class="pd-table"><thead><tr>'+
+    '<th class="c-no">#</th>'+
+    '<th style="text-align:left;">รายการสินค้า 产品</th>'+
+    '<th style="width:74px;">จำนวนแผ่น<br>张数</th>'+
+    '<th style="width:90px;">จำนวนพาเลท<br>托数</th>'+
+    '<th style="width:86px;">แผ่น/พาเลท<br><span style="font-weight:400;font-size:10px;">(แนววาง)</span></th>'+
+    '<th style="width:104px;">น้ำหนักรวม 总重<br><span style="font-weight:400;font-size:10px;">(kg.)</span></th>'+
+    '</tr></thead><tbody>'+body+'</tbody><tfoot><tr>'+
+    '<td colspan="5" class="lbl">น้ำหนักรวมทั้งหมด 总重量</td>'+
+    '<td class="amt">'+fmt(grand)+' kg.</td></tr>'+ton+'</tfoot></table>';
+}
+// สั่งพิมพ์ — บนมือถือกล่องนี้คือ "บันทึกเป็น PDF" ด้วย
+function firePrint(){ setTimeout(()=>{ try{ window.print(); }catch(e){ alert("เปิดหน้าต่างพิมพ์ไม่สำเร็จ"); } }, 60); }
+
+function printCalc(){
+  const rows=collect();
+  if(!rows.length){ toast("ยังไม่มีรายการให้พิมพ์"); return; }
+  const grand=rows.reduce((a,r)=>a+r.w,0);
+  const c=document.getElementById("cust").value.trim();
+  document.getElementById("printDoc").innerHTML =
+    pdHead("ใบคำนวณน้ำหนักสินค้า 货物重量表","พิมพ์เมื่อ "+thaiDate()) +
+    '<div class="pd-meta"><div><span class="lbl">ลูกค้า 客户</span><span class="val">'+(c||"—")+'</span></div>'+
+    '<div style="text-align:right;"><span class="lbl">จำนวนรายการ 项数</span><span class="val">'+rows.length+' รายการ</span></div></div>' +
+    pdTable(rows.map(pdRow), grand) + pdSign();
+  firePrint();
+}
+
+function printReport(i){
+  const rep=getReports()[i]; if(!rep) return;
+  document.getElementById("printDoc").innerHTML =
+    pdHead("ใบคำนวณน้ำหนักสินค้า 货物重量表", (rep.customer?"ลูกค้า 客户: "+rep.customer+" · ":"")+"บันทึกเมื่อ "+rep.ts) +
+    pdTable(rep.rows.map(pdRow), rep.grand) + pdSign();
+  firePrint();
+}
+
+// กด Ctrl+P / สั่งพิมพ์จากเมนูเบราว์เซอร์ — ถ้าเอกสารยังว่างให้สร้างจากหน้าคำนวณให้
+window.addEventListener("beforeprint",()=>{
+  const d=document.getElementById("printDoc");
+  if(d && !d.innerHTML.trim()){
+    const rows=collect();
+    if(rows.length){
+      const grand=rows.reduce((a,r)=>a+r.w,0);
+      const c=document.getElementById("cust").value.trim();
+      d.innerHTML = pdHead("ใบคำนวณน้ำหนักสินค้า 货物重量表","พิมพ์เมื่อ "+thaiDate()) +
+        '<div class="pd-meta"><div><span class="lbl">ลูกค้า 客户</span><span class="val">'+(c||"—")+'</span></div></div>' +
+        pdTable(rows.map(pdRow), grand) + pdSign();
+    }
+  }
+});
+// พิมพ์เสร็จแล้วล้างทิ้ง ครั้งต่อไปจะได้สร้างใหม่ตามข้อมูลล่าสุด
+window.addEventListener("afterprint",()=>{ document.getElementById("printDoc").innerHTML=""; });
 /* ── คัดลอกส่งไลน์ ── */
 function copyResult(){
   const rows=collect();
@@ -753,6 +890,7 @@ function renderReports(){
         `<div><span>${r.cat} ${r.name} · ${fmt(r.sh)} แผ่น</span><span class="w">${fmt(r.w)}</span></div>`).join('')}</div>
       <div class="rep-a">
         <button class="ld" onclick="loadReport(${i})">↩ โหลด</button>
+        <button class="pr-btn" onclick="printReport(${i})">🖨️ พิมพ์</button>
         <button class="dl" onclick="delReport(${i})">✕ ลบ</button>
       </div>
     </div>`;
